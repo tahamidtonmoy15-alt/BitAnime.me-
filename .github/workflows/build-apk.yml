@@ -65,20 +65,119 @@ jobs:
         run: |
           python3 scripts/patch_android.py
           if [ -f android/app/build.gradle ]; then
-            sed -i 's/versionName "56.0"/versionName "61.0"/' android/app/build.gradle
+            sed -i 's/versionCode 61/versionCode 62/' android/app/build.gradle
+            sed -i 's/versionName "61.0"/versionName "61.1"/' android/app/build.gradle
           fi
+
+      - name: Fix Android mobile header and navigation overlap
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("index.html")
+          html = path.read_text(encoding="utf-8")
+
+          css = """<style id="bitanime-v61-mobile-layout-hotfix">
+          @media (max-width: 767px) {
+            #appHeader.liquid-glass-header,
+            #appHeader.liquid-glass-header:not(.is-hx-scrolled),
+            #appHeader.header-scroll-hidden {
+              height: auto !important;
+              min-height: calc(env(safe-area-inset-top, 0px) + 52px) !important;
+              padding-top: calc(env(safe-area-inset-top, 0px) + 8px) !important;
+              padding-bottom: 8px !important;
+              box-sizing: border-box !important;
+            }
+            #appHeader > div:first-child > div:first-child {
+              min-height: 36px !important;
+              align-items: center !important;
+            }
+            #appHeader .flex.items-center.gap-2.shrink-0.relative {
+              gap: 6px !important;
+            }
+            #genreFilterSection.v30-genre-subbar {
+              top: var(--hdr-bottom, calc(env(safe-area-inset-top, 0px) + 52px)) !important;
+              z-index: 44 !important;
+            }
+            .v30-genre-inner {
+              min-height: 46px !important;
+              height: 46px !important;
+            }
+            .hx-backdrop-stage {
+              top: calc(env(safe-area-inset-top, 0px) + 56px) !important;
+            }
+            .hx-inner {
+              padding-top: calc(env(safe-area-inset-top, 0px) + 56px + (100vw * 10.4 / 16) - 24px) !important;
+            }
+            .liquid-glass-dock-shell {
+              bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+              transition: transform 220ms ease, opacity 180ms ease !important;
+            }
+            .liquid-glass-dock-shell.v61-dock-hidden {
+              transform: translate3d(-50%, calc(100% + 18px), 0) !important;
+              opacity: 0 !important;
+              pointer-events: none !important;
+            }
+            .liquid-glass-dock {
+              height: 56px !important;
+            }
+            .liquid-dock-search-circle {
+              width: 56px !important;
+              height: 56px !important;
+            }
+            .nav-tab {
+              height: 46px !important;
+            }
+          }
+          body {
+            padding-bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important;
+          }
+          </style>"""
+
+          js = """<script id="bitanime-v61-dock-auto-hide">
+          (() => {
+            let lastY = Math.max(0, window.scrollY || 0);
+            const getDock = () => document.querySelector(".liquid-glass-dock-shell");
+            const updateDock = () => {
+              const dock = getDock();
+              if (!dock) return;
+              const y = Math.max(0, window.scrollY || 0);
+              const nearBottom = y + window.innerHeight >= document.documentElement.scrollHeight - 140;
+              if (y < 60 || nearBottom || y < lastY - 5) {
+                dock.classList.remove("v61-dock-hidden");
+              } else if (y > lastY + 5) {
+                dock.classList.add("v61-dock-hidden");
+              }
+              lastY = y;
+            };
+            window.addEventListener("scroll", updateDock, { passive: true });
+            window.addEventListener("resize", updateDock, { passive: true });
+            window.addEventListener("pageshow", () => {
+              lastY = Math.max(0, window.scrollY || 0);
+              getDock()?.classList.remove("v61-dock-hidden");
+            });
+          })();
+          </script>"""
+
+          if 'id="bitanime-v61-mobile-layout-hotfix"' not in html:
+              html = html.replace("</head>", css + "\\n</head>", 1)
+          if 'id="bitanime-v61-dock-auto-hide"' not in html:
+              html = html.replace("</body>", js + "\\n</body>", 1)
+          path.write_text(html, encoding="utf-8")
+          print("Applied v61.1 mobile header, genre-bar, and bottom-dock fixes.")
+          PY
 
       - name: Build installable Debug APK
         run: |
           chmod +x android/gradlew
           (cd android && ./gradlew assembleDebug --no-daemon --stacktrace)
           mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/BitAnime-v61.0-Debug.apk
-          ls -lh dist/BitAnime-v61.0-Debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/BitAnime-v61.1-Debug.apk
+          ls -lh dist/BitAnime-v61.1-Debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: BitAnime-v61.0-APK
-          path: dist/BitAnime-v61.0-Debug.apk
+          name: BitAnime-v61.1-APK
+          path: dist/BitAnime-v61.1-Debug.apk
           if-no-files-found: error
