@@ -1,4 +1,4 @@
-name: Build BitAnime v61.0 Android APK
+name: Build BitAnime v61.2 Android APK
 
 on:
   workflow_dispatch:
@@ -66,7 +66,7 @@ jobs:
           python3 scripts/patch_android.py
           if [ -f android/app/build.gradle ]; then
             sed -i 's/versionCode 61/versionCode 62/' android/app/build.gradle
-            sed -i 's/versionName "61.0"/versionName "61.1"/' android/app/build.gradle
+            sed -i 's/versionName "61.0"/versionName "61.2"/' android/app/build.gradle
           fi
 
       - name: Fix Android mobile header and navigation overlap
@@ -164,20 +164,21 @@ jobs:
           if 'id="bitanime-v61-dock-auto-hide"' not in html:
               html = html.replace("</body>", js + "\\n</body>", 1)
           path.write_text(html, encoding="utf-8")
-          print("Applied v61.1 mobile header, genre-bar, and bottom-dock fixes.")
+          print("Applied v61.2 mobile header, genre-bar, and bottom-dock fixes.")
           PY
+          npx cap copy android
 
       - name: Build installable Debug APK
         run: |
           chmod +x android/gradlew
           (cd android && ./gradlew assembleDebug --no-daemon --stacktrace)
           mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/BitAnime-v61.1-Debug.apk
-          ls -lh dist/BitAnime-v61.1-Debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/BitAnime-v61.2-Debug.apk
+          ls -lh dist/BitAnime-v61.2-Debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: BitAnime-v61.1-APK
-          path: dist/BitAnime-v61.1-Debug.apk
+          name: BitAnime-v61.2-APK
+          path: dist/BitAnime-v61.2-Debug.apk
           if-no-files-found: error
