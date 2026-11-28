@@ -1,0 +1,78 @@
+name: Build BitAnime v61.0 Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'bitanime-v61-source.tar.gz'
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Extract the verified v61.0 source
+        run: |
+          test -s bitanime-v61-source.tar.gz
+          mkdir -p source
+          tar -xzf bitanime-v61-source.tar.gz -C source
+          test -s source/index.html
+          test -s source/package.json
+          cp -a source/. .
+
+      - name: Install Capacitor and prepare Android project
+        run: |
+          npm install --no-audit --no-fund
+          mkdir -p www
+          cp index.html www/index.html
+          if [ -f manifest.json ]; then cp manifest.json www/manifest.json; fi
+          npx cap add android
+          npx cap sync android
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+
+      - name: Apply BitAnime Android compatibility patches
+        run: |
+          python3 scripts/patch_android.py
+          if [ -f android/app/build.gradle ]; then
+            sed -i 's/versionName "56.0"/versionName "61.0"/' android/app/build.gradle
+          fi
+
+      - name: Build installable Debug APK
+        run: |
+          chmod +x android/gradlew
+          (cd android && ./gradlew assembleDebug --no-daemon --stacktrace)
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/BitAnime-v61.0-Debug.apk
+          ls -lh dist/BitAnime-v61.0-Debug.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BitAnime-v61.0-APK
+          path: dist/BitAnime-v61.0-Debug.apk
+          if-no-files-found: error
