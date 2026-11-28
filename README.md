@@ -1,5 +1,11 @@
 # BitAnime v61.0
 
-Android APK build repository for the latest supplied BitAnime v61.0 source.
+Android 15 Debug APK build workflow for the latest supplied BitAnime v61.0 source.
 
-The source bundle is stored at `source/bitanime-v61-source.tar.gz`. It intentionally excludes the private Android release keystore. GitHub Actions builds an installable Debug APK and uploads it as a workflow artifact.
+## One-time source upload
+
+Upload the verified archive named **bitanime-v61-source.tar.gz** to the repository root (same level as this README). Do not upload the original ZIP containing the private signing keystore.
+
+After the archive is pushed to `main`, GitHub Actions automatically builds the installable Debug APK. The APK is available under **Actions → Build BitAnime v61.0 Android APK → Artifacts**.
+
+You can also start the workflow manually from the Actions tab after the source archive is present.
