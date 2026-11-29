@@ -96,7 +96,7 @@ jobs:
                   break
           if not found:
               raise SystemExit("Could not set compileSdkVersion 36")
-          variables.write_text("\\n".join(lines) + "\\n")
+          variables.write_text(chr(10).join(lines) + chr(10))
           wrapper = Path("android/gradle/wrapper/gradle-wrapper.properties")
           lines = wrapper.read_text().splitlines()
           found = False
@@ -107,7 +107,7 @@ jobs:
                   break
           if not found:
               raise SystemExit("Could not update Gradle wrapper to 8.11.1")
-          wrapper.write_text("\\n".join(lines) + "\\n")
+          wrapper.write_text(chr(10).join(lines) + chr(10))
           PY
           grep -q 'com.android.tools.build:gradle:8.10.1' android/build.gradle
           grep -q 'compileSdkVersion = 36' android/variables.gradle
