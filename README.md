@@ -12,4 +12,4 @@ The source archive used for this build is sanitized: it contains the v66.0 app s
 
 Archive SHA-256:
 
-`8ce03bb13401f4ab90bcf4764262f684385d4d9a24d3dab367932d6a1b19002f`
+`cba47f28d32115ae53b94e4e9bd8cf231ab9489c1770775caefaa043ec8c3014`
