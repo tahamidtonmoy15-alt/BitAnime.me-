@@ -111,7 +111,7 @@ jobs:
           PY
           grep -q 'com.android.tools.build:gradle:8.10.1' android/build.gradle
           grep -q 'compileSdkVersion = 36' android/variables.gradle
-          grep -q 'gradle-8.11.1-all.zip' android/gradle/wrapper/gradle-wrapper.properties
+          grep -q '^distributionUrl=.*gradle-8.11.1-all.zip' android/gradle/wrapper/gradle-wrapper.properties
           npx cap sync android
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
 
@@ -139,7 +139,7 @@ jobs:
           "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -E "package: name='com.bitanime.pro' versionCode='67' versionName='67.0'"
           mkdir -p dist-apks
           cp "$APK" dist-apks/BitAnime-Pro-v67.0-Debug.apk
-          sha256sum dist-apks/BitAnime-Pro-v66.0-Debug.apk
+          sha256sum dist-apks/BitAnime-Pro-v67.0-Debug.apk
           ls -lh dist-apks/
 
       - name: Upload BitAnime v67.0 APK
