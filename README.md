@@ -1,15 +1,22 @@
-# BitAnime Pro v66.0
+# BitAnime.pro v70.0 — Android
 
-This repository builds the supplied BitAnime Pro v66.0 Android application.
+This repository builds the exact BitAnime v70.0 Android source package.
+
+## v70 native player
+
+- **HW:** AndroidX Media3 ExoPlayer 1.4.1
+- **SW:** LibVLC 3.6.0 / FFmpeg
+- **HW+:** LibVLC hardware accelerated playback
+- TextureView-based native playback and decoder fallback
+- Android Storage Access Framework (content URI) local video access
+- Dark Android launch appearance (#060709)
+
+Codec support depends on the file's codecs, stream condition and device decoder. No player can guarantee playback of every damaged, encrypted or unsupported video.
 
 ## Build
 
-1. Upload `bitanime-v66-source.tar.gz` to the repository root on the `main` branch.
-2. GitHub Actions verifies the archive SHA-256 and builds the Android Debug APK.
-3. Open **Actions → Build BitAnime Pro v66.0 Android APK → Artifacts** and download `BitAnime-Pro-v66.0-APK`.
+1. Upload `bitanime-v70-github-source.tar.xz` to the repository root on the `main` branch.
+2. GitHub Actions verifies the archive SHA-256 and applies the v70 package's own `scripts/patch_android.py`.
+3. Open **Actions → Build BitAnime Pro v70.0 Android APK** and download `BitAnime-Pro-v70.0-APK` from Artifacts when the run succeeds.
 
-The source archive used for this build is sanitized: it contains the v66.0 app source, Capacitor configuration, Android compatibility patch script and app assets. It does **not** contain the private release keystore. The workflow therefore produces a Debug-signed APK.
-
-Archive SHA-256:
-
-`cba47f28d32115ae53b94e4e9bd8cf231ab9489c1770775caefaa043ec8c3014`
+The workflow creates a Debug-signed APK. The original release keystore and password material are intentionally excluded from the sanitized archive and must never be committed to this public repository.
