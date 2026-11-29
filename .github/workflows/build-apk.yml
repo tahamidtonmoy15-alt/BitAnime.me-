@@ -48,7 +48,7 @@ jobs:
       - name: Verify and extract the supplied v66.0 source
         run: |
           set -euo pipefail
-          echo "8ce03bb13401f4ab90bcf4764262f684385d4d9a24d3dab367932d6a1b19002f  bitanime-v66-source.tar.gz" | sha256sum -c -
+          echo "cba47f28d32115ae53b94e4e9bd8cf231ab9489c1770775caefaa043ec8c3014  bitanime-v66-source.tar.gz" | sha256sum -c -
           mkdir -p source
           tar -xzf bitanime-v66-source.tar.gz -C source
           test -s source/index.html
