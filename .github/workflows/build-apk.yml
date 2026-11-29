@@ -67,12 +67,20 @@ jobs:
           s = p.read_text()
           start = s.index("    private final Runnable blackScreenWatchdog = () -> {")
           end = s.index("    };", start) + len("    };")
-          body = s[start:end]
-          body = body.replace("private final Runnable blackScreenWatchdog = () -> {",
-              "private final Runnable blackScreenWatchdog = new Runnable() {\\n        @Override\\n        public void run() {")
-          body = body[:-2] + "        }\\n    };"
-          p.write_text(s[:start] + body + s[end:])
-          print("Patched deferred watchdog Runnable initialization.")
+          new = '''    private final Runnable blackScreenWatchdog = new Runnable() {
+                  @Override
+                  public void run() {
+                      if (viewMode == VIEW_HIDDEN || activity.isFinishing() || activity.isDestroyed()) return;
+                      if (!firstFrameRendered && !MODE_SW.equals(activeDecoder)) {
+                          autoSwitchedToSw = true;
+                          long pos = Math.max(requestedStartPos, getCurrentPositionSafe());
+                          showHud("Switching to SW Decoder...");
+                          startEngine(MODE_SW, pos);
+                      }
+                  }
+              };'''
+          p.write_text(s[:start] + new + s[end:])
+          print("Patched blackScreenWatchdog into a deferred Runnable.")
           PY
           echo "Verified BitAnime v74.0 source and player classes."
 
