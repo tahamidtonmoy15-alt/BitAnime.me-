@@ -1,22 +1,24 @@
-# BitAnime.pro v70.0 — Android
+# BitAnime.pro v71.0 — Direct Native Android Build
 
-This repository builds the exact BitAnime v70.0 Android source package.
+This repository builds the direct native Android Gradle project from v71.0. It does not use the older v70 Capacitor workflow or native patch script.
 
-## v70 native player
+## v71 project
 
-- **HW:** AndroidX Media3 ExoPlayer 1.4.1
-- **SW:** LibVLC 3.6.0 / FFmpeg
-- **HW+:** LibVLC hardware accelerated playback
-- TextureView-based native playback and decoder fallback
-- Android Storage Access Framework (content URI) local video access
-- Dark Android launch appearance (#060709)
+- Application ID: `com.bitanime.pro`
+- Version: `71.0` (versionCode 71)
+- Android Gradle Plugin 8.7.3 / Gradle 8.11.1 / Java 17
+- Android compile/target SDK 35
+- AndroidX Media3 ExoPlayer 1.4.1
+- LibVLC 3.6.0
+- In-app player and WebView assets in the supplied Android project
 
-Codec support depends on the file's codecs, stream condition and device decoder. No player can guarantee playback of every damaged, encrypted or unsupported video.
+Actual codec playback can still depend on the video codecs, file integrity, and the phone's decoder support.
 
-## Build
+## Build v71.0
 
-1. Upload `bitanime-v70-github-source.tar.xz` to the repository root on the `main` branch.
-2. GitHub Actions verifies the archive SHA-256 and applies the v70 package's own `scripts/patch_android.py`.
-3. Open **Actions → Build BitAnime Pro v70.0 Android APK** and download `BitAnime-Pro-v70.0-APK` from Artifacts when the run succeeds.
+1. Upload `BitAnime-Pro-v71.0-Android-Source-Sanitized.zip` to the repository root on `main`.
+2. GitHub Actions verifies its SHA-256 and extracts the included `android/` project.
+3. The workflow builds and verifies `com.bitanime.pro`, versionCode 71 / versionName 71.0.
+4. Download `BitAnime-Pro-v71.0-APK` from the successful workflow run's Artifacts.
 
-The workflow creates a Debug-signed APK. The original release keystore and password material are intentionally excluded from the sanitized archive and must never be committed to this public repository.
+The workflow creates an installable Debug-signed APK. The private release keystore and signing credentials are intentionally excluded from the source archive and must not be committed to this public repository.
