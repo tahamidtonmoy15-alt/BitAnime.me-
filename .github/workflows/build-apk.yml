@@ -6,6 +6,7 @@ on:
     branches: [ main ]
     paths:
       - 'bitanime-v66-source.tar.gz'
+      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
@@ -42,7 +43,11 @@ jobs:
       - name: Install Android SDK packages
         run: |
           set -euo pipefail
+          # sdkmanager exits after accepting all licences; `yes` may then see a
+          # closed pipe. Keep the sdkmanager exit code without pipefail here.
+          set +o pipefail
           yes | "$SDKMANAGER" --licenses >/dev/null
+          set -o pipefail
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Verify and extract the supplied v66.0 source
