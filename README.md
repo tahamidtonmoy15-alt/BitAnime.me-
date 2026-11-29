@@ -1,24 +1,24 @@
-# BitAnime.pro v71.0 — Direct Native Android Build
+# BitAnime.pro v74.0 — Direct Native Android Build
 
-This repository builds the direct native Android Gradle project from v71.0. It does not use the older v70 Capacitor workflow or native patch script.
+This repository builds the direct native Android Gradle project from the supplied v74.0 source archive.
 
-## v71 project
+## v74 project
 
 - Application ID: `com.bitanime.pro`
-- Version: `71.0` (versionCode 71)
+- Version: `74.0` (versionCode 74)
 - Android Gradle Plugin 8.7.3 / Gradle 8.11.1 / Java 17
 - Android compile/target SDK 35
 - AndroidX Media3 ExoPlayer 1.4.1
 - LibVLC 3.6.0
-- In-app player and WebView assets in the supplied Android project
+- MX-style hybrid player implementation: `BitAnimeHybridPlayer.java`
 
-Actual codec playback can still depend on the video codecs, file integrity, and the phone's decoder support.
+## Build v74.0
 
-## Build v71.0
+1. Upload `BitAnime_Pro_v74_0_Android_Gradle_Local_Ready_Sanitized.zip` to the repository root on `main`.
+2. GitHub Actions verifies the archive SHA-256 and extracts the included native `android/` project.
+3. The workflow builds the installable Debug APK and verifies package `com.bitanime.pro`, versionCode 74 / versionName 74.0, and APK signature.
+4. Download `BitAnime-Pro-v74.0-APK` from the successful workflow run's Artifacts.
 
-1. Upload `BitAnime-Pro-v71.0-Android-Source-Sanitized.zip` to the repository root on `main`.
-2. GitHub Actions verifies its SHA-256 and extracts the included `android/` project.
-3. The workflow builds and verifies `com.bitanime.pro`, versionCode 71 / versionName 71.0.
-4. Download `BitAnime-Pro-v71.0-APK` from the successful workflow run's Artifacts.
+The public source archive excludes the private release keystore and signing notes. Only a Debug APK is built by this workflow; no private signing credentials are committed to the repository.
 
-The workflow creates an installable Debug-signed APK. The private release keystore and signing credentials are intentionally excluded from the source archive and must not be committed to this public repository.
+Actual codec playback can still depend on file integrity, the device decoder, and codec support in the bundled/player engine.
