@@ -6,7 +6,6 @@ on:
     branches: [ main ]
     paths:
       - 'bitanime-v70-github-source.tar.xz'
-      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
