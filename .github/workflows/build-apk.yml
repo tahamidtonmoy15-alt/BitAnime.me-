@@ -1,127 +1,85 @@
-name: Build BitAnime Pro v70.0 Android APK
+name: Build BitAnime Pro v71.0 Android APK
 
 on:
   workflow_dispatch:
   push:
     branches: [ main ]
     paths:
-      - 'bitanime-v70-github-source.tar.xz'
+      - 'BitAnime-Pro-v71.0-Android-Source-Sanitized.zip'
 
 permissions:
   contents: read
-
-env:
-  ANDROID_COMPILE_SDK: '35'
-  ANDROID_BUILD_TOOLS: '35.0.0'
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout v71 source
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Setup Java 21
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
 
-      - name: Locate Android SDK and install packages
+      - name: Setup Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Setup Android SDK 35
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 35
+          build-tools: 35.0.0
+
+      - name: Verify and extract exact v71 Android project
         shell: bash
         run: |
           set -euo pipefail
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          test -d "$SDK_ROOT"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
-          test -x "$SDKMANAGER"
-          set +o pipefail
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
-          set -o pipefail
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}"
+          echo "6a6532fc8f80e8755435c2ea12ec5e4d1aac8839f12085c6829e150f53b009ef  BitAnime-Pro-v71.0-Android-Source-Sanitized.zip" | sha256sum -c -
+          mkdir -p /tmp/bitanime-v71
+          unzip -q BitAnime-Pro-v71.0-Android-Source-Sanitized.zip -d /tmp/bitanime-v71
+          test -s /tmp/bitanime-v71/android/settings.gradle
+          test -s /tmp/bitanime-v71/android/app/src/main/java/com/bitanime/pro/MainActivity.java
+          test -s /tmp/bitanime-v71/android/app/src/main/java/com/bitanime/pro/BitAnimeVlcPlayerActivity.java
+          test -s /tmp/bitanime-v71/android/app/src/main/assets/public/index.html
+          grep -q 'versionCode 71' /tmp/bitanime-v71/android/app/build.gradle
+          grep -q 'versionName "71.0"' /tmp/bitanime-v71/android/app/build.gradle
+          grep -q "org.videolan.android:libvlc-all:3.6.0" /tmp/bitanime-v71/android/app/build.gradle
+          grep -q "androidx.media3:media3-exoplayer:1.4.1" /tmp/bitanime-v71/android/app/build.gradle
+          ! grep -q 'BitAnimePro2026!' /tmp/bitanime-v71/android/app/build.gradle
+          cp -a /tmp/bitanime-v71/android ./android
+          echo "Verified direct native Android v71.0 source."
 
-      - name: Verify and extract exact v70.0 Android source
+      - name: Configure Android SDK path
         shell: bash
         run: |
           set -euo pipefail
-          echo "2a59c5716a7afc0ce15aae55823b92b9ca2b35fecafc27307cb88ed9d0456f22  bitanime-v70-github-source.tar.xz" | sha256sum -c -
-          mkdir -p source
-          tar -xJf bitanime-v70-github-source.tar.xz -C source
-          test -s source/index.html
-          test -s source/package.json
-          test -s source/capacitor.config.json
-          test -s source/scripts/patch_android.py
-          grep -q '"version": "70.0.0"' source/package.json
-          grep -q '"appId": "com.bitanime.pro"' source/capacitor.config.json
-          python3 -m py_compile source/scripts/patch_android.py
-          cp -a source/. .
-          echo "Verified v70 Android source extracted."
-
-      - name: Create clean Capacitor Android project
-        shell: bash
-        run: |
-          set -euo pipefail
-          npm install --no-audit --no-fund
-          mkdir -p www
-          cp index.html www/index.html
-          cp manifest.json www/manifest.json
-          cp assets/icon-512.png www/icon.png
-          npx cap add android
-          npx cap sync android
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
-          echo "org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8" >> android/gradle.properties
+          sdkmanager --list_installed | grep -E 'platforms;android-35|build-tools;35.0.0'
 
-      - name: Generate Android icon and splash assets
-        shell: bash
-        run: |
-          npx capacitor-assets generate --android --iconBackgroundColor '#060709' --splashBackgroundColor '#060709' || true
-
-      - name: Apply the v70 native dual-engine player and SAF patch
+      - name: Build installable Debug APK
         shell: bash
         run: |
           set -euo pipefail
-          python3 scripts/patch_android.py
-          APP_GRADLE=android/app/build.gradle
-          grep -q 'versionCode 70' "$APP_GRADLE"
-          grep -q 'versionName "70.0"' "$APP_GRADLE"
-          grep -q 'org.videolan.android:libvlc-all:3.6.0' "$APP_GRADLE"
-          grep -q 'androidx.media3:media3-exoplayer:1.4.1' "$APP_GRADLE"
-          grep -q 'androidx.media3:media3-ui:1.4.1' "$APP_GRADLE"
-          JAVA_PLAYER="$(find android/app/src/main/java -name BitAnimeVlcPlayerActivity.java -print -quit)"
-          test -n "$JAVA_PLAYER"
-          grep -q 'ExoPlayer' "$JAVA_PLAYER"
-          grep -q 'LibVLC' "$JAVA_PLAYER"
-          grep -q 'pickLocalVideoNative' "$(find android/app/src/main/java -name MainActivity.java -print -quit)"
-          grep -q '#060709' android/app/src/main/res/values/styles.xml
-          echo "v70 native player, SAF bridge and dark launch checks passed."
-
-      - name: Build and verify installable Debug APK
-        shell: bash
-        run: |
-          set -euo pipefail
-          chmod +x android/gradlew
-          (cd android && ./gradlew assembleDebug --no-daemon --stacktrace)
-          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          gradle -p android assembleDebug --no-daemon --stacktrace
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          BUILD_TOOLS="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS"
-          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
-          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -E "package: name='com.bitanime.pro' versionCode='70' versionName='70.0'"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$AAPT" dump badging "$APK" | grep -E "package: name='com.bitanime.pro' versionCode='71' versionName='71.0'"
           mkdir -p dist-apks
-          cp "$APK" dist-apks/BitAnime-Pro-v70.0-Debug.apk
-          sha256sum dist-apks/BitAnime-Pro-v70.0-Debug.apk
+          cp "$APK" dist-apks/BitAnime-Pro-v71.0-Debug.apk
+          sha256sum dist-apks/BitAnime-Pro-v71.0-Debug.apk
           ls -lh dist-apks/
 
-      - name: Upload v70.0 APK artifact
+      - name: Upload v71.0 APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BitAnime-Pro-v70.0-APK
-          path: dist-apks/BitAnime-Pro-v70.0-Debug.apk
+          name: BitAnime-Pro-v71.0-APK
+          path: dist-apks/BitAnime-Pro-v71.0-Debug.apk
           if-no-files-found: error
           retention-days: 90
