@@ -1,17 +1,19 @@
-name: Build BitAnime Pro v69.0 Android APK
+name: Build BitAnime Pro v70.0 Android APK
 
 on:
   workflow_dispatch:
   push:
     branches: [ main ]
     paths:
-      - 'bitanime-v66-source.tar.gz'
-      - 'scripts/v67-player-patch-*.b64'
-      - 'scripts/v69_player_quality.py.gz.b64'
+      - 'bitanime-v70-github-source.tar.xz'
       - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
+
+env:
+  ANDROID_COMPILE_SDK: '35'
+  ANDROID_BUILD_TOOLS: '35.0.0'
 
 jobs:
   build-apk:
@@ -31,7 +33,8 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Locate Android SDK
+      - name: Locate Android SDK and install packages
+        shell: bash
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -40,47 +43,30 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
           test -x "$SDKMANAGER"
-          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
-
-      - name: Install Android SDK packages
-        run: |
-          set -euo pipefail
-          # sdkmanager exits after accepting all licences; `yes` may then see a
-          # closed pipe. Keep the sdkmanager exit code without pipefail here.
           set +o pipefail
-          yes | "$SDKMANAGER" --licenses >/dev/null
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
           set -o pipefail
-          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;35.0.0"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}"
 
-      - name: Verify and extract the supplied v66.0 source
+      - name: Verify and extract exact v70.0 Android source
+        shell: bash
         run: |
           set -euo pipefail
-          echo "cba47f28d32115ae53b94e4e9bd8cf231ab9489c1770775caefaa043ec8c3014  bitanime-v66-source.tar.gz" | sha256sum -c -
+          echo "2a59c5716a7afc0ce15aae55823b92b9ca2b35fecafc27307cb88ed9d0456f22  bitanime-v70-github-source.tar.xz" | sha256sum -c -
           mkdir -p source
-          tar -xzf bitanime-v66-source.tar.gz -C source
+          tar -xJf bitanime-v70-github-source.tar.xz -C source
           test -s source/index.html
           test -s source/package.json
           test -s source/capacitor.config.json
           test -s source/scripts/patch_android.py
-          grep -q '"version": "66.0.0"' source/package.json
+          grep -q '"version": "70.0.0"' source/package.json
+          grep -q '"appId": "com.bitanime.pro"' source/capacitor.config.json
+          python3 -m py_compile source/scripts/patch_android.py
           cp -a source/. .
-          cat scripts/v67-player-patch-0*.b64 | base64 -d | gzip -dc > /tmp/apply_v67_player_patch.py
-          python3 - <<'PY'
-          from pathlib import Path
-          patch = Path("/tmp/apply_v67_player_patch.py")
-          lines = patch.read_text().splitlines()
-          if not any(line.strip() == "private TextView unlockButton;" for line in lines):
-              for index, line in enumerate(lines):
-                  if line.strip() == "private TextView fitButton;":
-                      lines.insert(index + 1, "    private TextView unlockButton;")
-                      break
-              else:
-                  raise SystemExit("Could not find LibVLC control field insertion point")
-              patch.write_text(chr(10).join(lines) + chr(10))
-          PY
-          python3 /tmp/apply_v67_player_patch.py --web
+          echo "Verified v70 Android source extracted."
 
-      - name: Install Capacitor and prepare Android project
+      - name: Create clean Capacitor Android project
+        shell: bash
         run: |
           set -euo pipefail
           npm install --no-audit --no-fund
@@ -89,97 +75,54 @@ jobs:
           cp manifest.json www/manifest.json
           cp assets/icon-512.png www/icon.png
           npx cap add android
-          # LibVLC 3.7.8 AAR metadata requires compileSdk 36.
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          build = Path("android/build.gradle")
-          source = build.read_text()
-          source = build.read_text()
-          updated = source.replace("com.android.tools.build:gradle:8.7.2", "com.android.tools.build:gradle:8.10.1")
-          if updated == source:
-              raise SystemExit("Could not update Android Gradle Plugin version")
-          build.write_text(updated)
-          variables = Path("android/variables.gradle")
-          lines = variables.read_text().splitlines()
-          found = False
-          for index, line in enumerate(lines):
-              if "compileSdkVersion" in line and "=" in line:
-                  lines[index] = line.split("=")[0] + "= 36"
-                  found = True
-                  break
-          if not found:
-              raise SystemExit("Could not set compileSdkVersion 36")
-          variables.write_text(chr(10).join(lines) + chr(10))
-          wrapper = Path("android/gradle/wrapper/gradle-wrapper.properties")
-          lines = wrapper.read_text().splitlines()
-          found = False
-          for index, line in enumerate(lines):
-              if line.strip().startswith("distributionUrl="):
-                  lines[index] = line.split("gradle-")[0] + "gradle-8.11.1-all.zip"
-                  found = True
-                  break
-          if not found:
-              raise SystemExit("Could not update Gradle wrapper to 8.11.1")
-          wrapper.write_text(chr(10).join(lines) + chr(10))
-          PY
-          grep -q 'com.android.tools.build:gradle:8.10.1' android/build.gradle
-          grep -q 'compileSdkVersion = 36' android/variables.gradle
-          grep -q '^distributionUrl=.*gradle-8.11.1-all.zip' android/gradle/wrapper/gradle-wrapper.properties
           npx cap sync android
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+          echo "org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8" >> android/gradle.properties
 
-      - name: Generate app icon assets
+      - name: Generate Android icon and splash assets
+        shell: bash
         run: |
-          npx capacitor-assets generate --android --iconBackgroundColor '#121212' --splashBackgroundColor '#121212' || true
+          npx capacitor-assets generate --android --iconBackgroundColor '#060709' --splashBackgroundColor '#060709' || true
 
-      - name: Apply BitAnime v69.0 Android and LibVLC patches
+      - name: Apply the v70 native dual-engine player and SAF patch
+        shell: bash
         run: |
           set -euo pipefail
           python3 scripts/patch_android.py
-          python3 /tmp/apply_v67_player_patch.py --android
-          base64 -d scripts/v69_player_quality.py.gz.b64 | gzip -dc > /tmp/v69_player_quality.py
-          python3 /tmp/v69_player_quality.py
-          # Redmi 13C is ARM64; omit x86 and 32-bit VLC libraries to reduce APK size.
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          p = Path("android/app/build.gradle")
-          s = p.read_text()
-          if "abiFilters" not in s:
-              pattern = r'(?m)^(\s*)defaultConfig\s*\{'
-              def add_filter(m):
-                  indent = m.group(1)
-                  return m.group(0) + "\n" + indent + "    ndk {\n" + indent + "        abiFilters 'arm64-v8a'\n" + indent + "    }"
-              s, count = re.subn(pattern, add_filter, s, count=1)
-              if count != 1:
-                  raise SystemExit("Could not add ARM64 ABI filter")
-          s = s.replace("versionCode 67", "versionCode 69")
-          s = s.replace('versionName "67.0"', 'versionName "69.0"')
-          p.write_text(s)
-          PY
-          grep -q "abiFilters 'arm64-v8a'" android/app/build.gradle
-          grep -q 'versionCode 69' android/app/build.gradle
-          grep -q 'versionName "69.0"' android/app/build.gradle
+          APP_GRADLE=android/app/build.gradle
+          grep -q 'versionCode 70' "$APP_GRADLE"
+          grep -q 'versionName "70.0"' "$APP_GRADLE"
+          grep -q 'org.videolan.android:libvlc-all:3.6.0' "$APP_GRADLE"
+          grep -q 'androidx.media3:media3-exoplayer:1.4.1' "$APP_GRADLE"
+          grep -q 'androidx.media3:media3-ui:1.4.1' "$APP_GRADLE"
+          JAVA_PLAYER="$(find android/app/src/main/java -name BitAnimeVlcPlayerActivity.java -print -quit)"
+          test -n "$JAVA_PLAYER"
+          grep -q 'ExoPlayer' "$JAVA_PLAYER"
+          grep -q 'LibVLC' "$JAVA_PLAYER"
+          grep -q 'pickLocalVideoNative' "$(find android/app/src/main/java -name MainActivity.java -print -quit)"
+          grep -q '#060709' android/app/src/main/res/values/styles.xml
+          echo "v70 native player, SAF bridge and dark launch checks passed."
 
       - name: Build and verify installable Debug APK
+        shell: bash
         run: |
           set -euo pipefail
           chmod +x android/gradlew
           (cd android && ./gradlew assembleDebug --no-daemon --stacktrace)
-          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
-          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS"
           "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
-          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -E "package: name='com.bitanime.pro' versionCode='69' versionName='69.0'"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -E "package: name='com.bitanime.pro' versionCode='70' versionName='70.0'"
           mkdir -p dist-apks
-          cp "$APK" dist-apks/BitAnime-Pro-v69.0-Debug.apk
-          sha256sum dist-apks/BitAnime-Pro-v69.0-Debug.apk
+          cp "$APK" dist-apks/BitAnime-Pro-v70.0-Debug.apk
+          sha256sum dist-apks/BitAnime-Pro-v70.0-Debug.apk
           ls -lh dist-apks/
 
-      - name: Upload BitAnime v69.0 APK
+      - name: Upload v70.0 APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BitAnime-Pro-v69.0-APK
-          path: dist-apks/BitAnime-Pro-v69.0-Debug.apk
+          name: BitAnime-Pro-v70.0-APK
+          path: dist-apks/BitAnime-Pro-v70.0-Debug.apk
           if-no-files-found: error
+          retention-days: 90
