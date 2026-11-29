@@ -6,6 +6,7 @@ on:
     branches: [ main ]
     paths:
       - 'BitAnime_Pro_v74_0_Android_Gradle_Local_Ready_Sanitized.zip'
+      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
