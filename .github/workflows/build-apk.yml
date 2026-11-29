@@ -49,7 +49,7 @@ jobs:
           set +o pipefail
           yes | "$SDKMANAGER" --licenses >/dev/null
           set -o pipefail
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;35.0.0"
 
       - name: Verify and extract the supplied v66.0 source
         run: |
@@ -75,6 +75,32 @@ jobs:
           cp manifest.json www/manifest.json
           cp assets/icon-512.png www/icon.png
           npx cap add android
+          # LibVLC 3.7.8 AAR metadata requires compileSdk 36.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          build = Path("android/build.gradle")
+          source = build.read_text()
+          source, count = re.subn(r"com\\.android\\.tools\\.build:gradle:[0-9.]+", "com.android.tools.build:gradle:8.10.1", source, count=1)
+          if count != 1:
+              raise SystemExit("Could not update Android Gradle Plugin version")
+          build.write_text(source)
+          variables = Path("android/variables.gradle")
+          source = variables.read_text()
+          source, count = re.subn(r"(compileSdkVersion\\s*=\\s*)\\d+", r"\\g<1>36", source, count=1)
+          if count != 1:
+              raise SystemExit("Could not set compileSdkVersion 36")
+          variables.write_text(source)
+          wrapper = Path("android/gradle/wrapper/gradle-wrapper.properties")
+          source = wrapper.read_text()
+          source, count = re.subn(r"gradle-[0-9.]+-(?:all|bin)\\.zip", "gradle-8.11.1-all.zip", source, count=1)
+          if count != 1:
+              raise SystemExit("Could not update Gradle wrapper to 8.11.1")
+          wrapper.write_text(source)
+          PY
+          grep -q 'com.android.tools.build:gradle:8.10.1' android/build.gradle
+          grep -q 'compileSdkVersion = 36' android/variables.gradle
+          grep -q 'gradle-8.11.1-all.zip' android/gradle/wrapper/gradle-wrapper.properties
           npx cap sync android
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
 
