@@ -1,4 +1,4 @@
-name: Build BitAnime Pro v66.0 Android APK
+name: Build BitAnime Pro v67.0 Android APK
 
 on:
   workflow_dispatch:
@@ -6,6 +6,7 @@ on:
     branches: [ main ]
     paths:
       - 'bitanime-v66-source.tar.gz'
+      - 'scripts/v67-player-patch-*.b64'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -62,6 +63,8 @@ jobs:
           test -s source/scripts/patch_android.py
           grep -q '"version": "66.0.0"' source/package.json
           cp -a source/. .
+          cat scripts/v67-player-patch-0*.b64 | base64 -d | gzip -dc > /tmp/apply_v67_player_patch.py
+          python3 /tmp/apply_v67_player_patch.py --web
 
       - name: Install Capacitor and prepare Android project
         run: |
@@ -79,12 +82,13 @@ jobs:
         run: |
           npx capacitor-assets generate --android --iconBackgroundColor '#121212' --splashBackgroundColor '#121212' || true
 
-      - name: Apply BitAnime v66.0 Android compatibility patches
+      - name: Apply BitAnime v67.0 Android and LibVLC patches
         run: |
           set -euo pipefail
           python3 scripts/patch_android.py
-          grep -q 'versionCode 66' android/app/build.gradle
-          grep -q 'versionName "66.0"' android/app/build.gradle
+          python3 /tmp/apply_v67_player_patch.py --android
+          grep -q 'versionCode 67' android/app/build.gradle
+          grep -q 'versionName "67.0"' android/app/build.gradle
 
       - name: Build and verify installable Debug APK
         run: |
@@ -95,15 +99,15 @@ jobs:
           test -s "$APK"
           BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
-          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -E "package: name='com.bitanime.pro' versionCode='66' versionName='66.0'"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -E "package: name='com.bitanime.pro' versionCode='67' versionName='67.0'"
           mkdir -p dist-apks
-          cp "$APK" dist-apks/BitAnime-Pro-v66.0-Debug.apk
+          cp "$APK" dist-apks/BitAnime-Pro-v67.0-Debug.apk
           sha256sum dist-apks/BitAnime-Pro-v66.0-Debug.apk
           ls -lh dist-apks/
 
-      - name: Upload BitAnime v66.0 APK
+      - name: Upload BitAnime v67.0 APK
         uses: actions/upload-artifact@v4
         with:
-          name: BitAnime-Pro-v66.0-APK
+          name: BitAnime-Pro-v67.0-APK
           path: dist-apks/BitAnime-Pro-v66.0-Debug.apk
           if-no-files-found: error
