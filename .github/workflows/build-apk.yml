@@ -81,22 +81,33 @@ jobs:
           import re
           build = Path("android/build.gradle")
           source = build.read_text()
-          source, count = re.subn(r"com\\.android\\.tools\\.build:gradle:[0-9.]+", "com.android.tools.build:gradle:8.10.1", source, count=1)
-          if count != 1:
+          source = build.read_text()
+          updated = source.replace("com.android.tools.build:gradle:8.7.2", "com.android.tools.build:gradle:8.10.1")
+          if updated == source:
               raise SystemExit("Could not update Android Gradle Plugin version")
-          build.write_text(source)
+          build.write_text(updated)
           variables = Path("android/variables.gradle")
-          source = variables.read_text()
-          source, count = re.subn(r"(compileSdkVersion\\s*=\\s*)\\d+", r"\\g<1>36", source, count=1)
-          if count != 1:
+          lines = variables.read_text().splitlines()
+          found = False
+          for index, line in enumerate(lines):
+              if "compileSdkVersion" in line and "=" in line:
+                  lines[index] = line.split("=")[0] + "= 36"
+                  found = True
+                  break
+          if not found:
               raise SystemExit("Could not set compileSdkVersion 36")
-          variables.write_text(source)
+          variables.write_text("\\n".join(lines) + "\\n")
           wrapper = Path("android/gradle/wrapper/gradle-wrapper.properties")
-          source = wrapper.read_text()
-          source, count = re.subn(r"gradle-[0-9.]+-(?:all|bin)\\.zip", "gradle-8.11.1-all.zip", source, count=1)
-          if count != 1:
+          lines = wrapper.read_text().splitlines()
+          found = False
+          for index, line in enumerate(lines):
+              if line.strip().startswith("distributionUrl="):
+                  lines[index] = line.split("gradle-")[0] + "gradle-8.11.1-all.zip"
+                  found = True
+                  break
+          if not found:
               raise SystemExit("Could not update Gradle wrapper to 8.11.1")
-          wrapper.write_text(source)
+          wrapper.write_text("\\n".join(lines) + "\\n")
           PY
           grep -q 'com.android.tools.build:gradle:8.10.1' android/build.gradle
           grep -q 'compileSdkVersion = 36' android/variables.gradle
