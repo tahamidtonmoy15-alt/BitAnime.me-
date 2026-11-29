@@ -1,11 +1,15 @@
-# BitAnime v61.0
+# BitAnime Pro v66.0
 
-Android 15 Debug APK build workflow for the latest supplied BitAnime v61.0 source.
+This repository builds the supplied BitAnime Pro v66.0 Android application.
 
-## One-time source upload
+## Build
 
-Upload the verified archive named **bitanime-v61-source.tar.gz** to the repository root (same level as this README). Do not upload the original ZIP containing the private signing keystore.
+1. Upload `bitanime-v66-source.tar.gz` to the repository root on the `main` branch.
+2. GitHub Actions verifies the archive SHA-256 and builds the Android Debug APK.
+3. Open **Actions → Build BitAnime Pro v66.0 Android APK → Artifacts** and download `BitAnime-Pro-v66.0-APK`.
 
-After the archive is pushed to `main`, GitHub Actions automatically builds the installable Debug APK. The APK is available under **Actions → Build BitAnime v61.0 Android APK → Artifacts**.
+The source archive used for this build is sanitized: it contains the v66.0 app source, Capacitor configuration, Android compatibility patch script and app assets. It does **not** contain the private release keystore. The workflow therefore produces a Debug-signed APK.
 
-You can also start the workflow manually from the Actions tab after the source archive is present.
+Archive SHA-256:
+
+`8ce03bb13401f4ab90bcf4764262f684385d4d9a24d3dab367932d6a1b19002f`
