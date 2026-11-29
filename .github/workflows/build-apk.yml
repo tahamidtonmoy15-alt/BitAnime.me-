@@ -61,6 +61,19 @@ jobs:
               exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
           }
           GRADLE
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("/tmp/bitanime-v74/android/app/src/main/java/com/bitanime/pro/BitAnimeHybridPlayer.java")
+          s = p.read_text()
+          start = s.index("    private final Runnable blackScreenWatchdog = () -> {")
+          end = s.index("    };", start) + len("    };")
+          body = s[start:end]
+          body = body.replace("private final Runnable blackScreenWatchdog = () -> {",
+              "private final Runnable blackScreenWatchdog = new Runnable() {\\n        @Override\\n        public void run() {")
+          body = body[:-2] + "        }\\n    };"
+          p.write_text(s[:start] + body + s[end:])
+          print("Patched deferred watchdog Runnable initialization.")
+          PY
           echo "Verified BitAnime v74.0 source and player classes."
 
       - name: Configure Android SDK path
