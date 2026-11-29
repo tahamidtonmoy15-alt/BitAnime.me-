@@ -64,6 +64,19 @@ jobs:
           grep -q '"version": "66.0.0"' source/package.json
           cp -a source/. .
           cat scripts/v67-player-patch-0*.b64 | base64 -d | gzip -dc > /tmp/apply_v67_player_patch.py
+          python3 - <<'PY'
+          from pathlib import Path
+          patch = Path("/tmp/apply_v67_player_patch.py")
+          lines = patch.read_text().splitlines()
+          if not any(line.strip() == "private TextView unlockButton;" for line in lines):
+              for index, line in enumerate(lines):
+                  if line.strip() == "private TextView fitButton;":
+                      lines.insert(index + 1, "    private TextView unlockButton;")
+                      break
+              else:
+                  raise SystemExit("Could not find LibVLC control field insertion point")
+              patch.write_text(chr(10).join(lines) + chr(10))
+          PY
           python3 /tmp/apply_v67_player_patch.py --web
 
       - name: Install Capacitor and prepare Android project
