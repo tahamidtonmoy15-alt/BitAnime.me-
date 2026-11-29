@@ -1,4 +1,4 @@
-name: Build BitAnime Pro v68.0 Android APK
+name: Build BitAnime Pro v69.0 Android APK
 
 on:
   workflow_dispatch:
@@ -7,6 +7,7 @@ on:
     paths:
       - 'bitanime-v66-source.tar.gz'
       - 'scripts/v67-player-patch-*.b64'
+      - 'scripts/v69_player_quality.py.gz.b64'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -132,11 +133,13 @@ jobs:
         run: |
           npx capacitor-assets generate --android --iconBackgroundColor '#121212' --splashBackgroundColor '#121212' || true
 
-      - name: Apply BitAnime v68.0 Android and LibVLC patches
+      - name: Apply BitAnime v69.0 Android and LibVLC patches
         run: |
           set -euo pipefail
           python3 scripts/patch_android.py
           python3 /tmp/apply_v67_player_patch.py --android
+          base64 -d scripts/v69_player_quality.py.gz.b64 | gzip -dc > /tmp/v69_player_quality.py
+          python3 /tmp/v69_player_quality.py
           # Redmi 13C is ARM64; omit x86 and 32-bit VLC libraries to reduce APK size.
           python3 - <<'PY'
           from pathlib import Path
@@ -151,13 +154,13 @@ jobs:
               s, count = re.subn(pattern, add_filter, s, count=1)
               if count != 1:
                   raise SystemExit("Could not add ARM64 ABI filter")
-          s = s.replace("versionCode 67", "versionCode 68")
-          s = s.replace('versionName "67.0"', 'versionName "68.0"')
+          s = s.replace("versionCode 67", "versionCode 69")
+          s = s.replace('versionName "67.0"', 'versionName "69.0"')
           p.write_text(s)
           PY
           grep -q "abiFilters 'arm64-v8a'" android/app/build.gradle
-          grep -q 'versionCode 68' android/app/build.gradle
-          grep -q 'versionName "68.0"' android/app/build.gradle
+          grep -q 'versionCode 69' android/app/build.gradle
+          grep -q 'versionName "69.0"' android/app/build.gradle
 
       - name: Build and verify installable Debug APK
         run: |
@@ -168,15 +171,15 @@ jobs:
           test -s "$APK"
           BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
-          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -E "package: name='com.bitanime.pro' versionCode='68' versionName='68.0'"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -E "package: name='com.bitanime.pro' versionCode='69' versionName='69.0'"
           mkdir -p dist-apks
-          cp "$APK" dist-apks/BitAnime-Pro-v68.0-Debug.apk
-          sha256sum dist-apks/BitAnime-Pro-v68.0-Debug.apk
+          cp "$APK" dist-apks/BitAnime-Pro-v69.0-Debug.apk
+          sha256sum dist-apks/BitAnime-Pro-v69.0-Debug.apk
           ls -lh dist-apks/
 
-      - name: Upload BitAnime v68.0 APK
+      - name: Upload BitAnime v69.0 APK
         uses: actions/upload-artifact@v4
         with:
-          name: BitAnime-Pro-v68.0-APK
-          path: dist-apks/BitAnime-Pro-v68.0-Debug.apk
+          name: BitAnime-Pro-v69.0-APK
+          path: dist-apks/BitAnime-Pro-v69.0-Debug.apk
           if-no-files-found: error
