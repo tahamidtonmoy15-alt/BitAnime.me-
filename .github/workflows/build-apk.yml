@@ -53,7 +53,15 @@ jobs:
           grep -q "androidx.media3:media3-exoplayer:1.4.1" /tmp/bitanime-v71/android/app/build.gradle
           ! grep -q 'BitAnimePro2026!' /tmp/bitanime-v71/android/app/build.gradle
           cp -a /tmp/bitanime-v71/android ./android
-          echo "Verified direct native Android v71.0 source."
+          # LibVLC 3.6.0 brings Kotlin 1.6 JDK7/JDK8 compatibility jars.
+          # Their classes are already merged into the selected kotlin-stdlib 1.8.22.
+          cat >> android/app/build.gradle <<'GRADLE'
+          configurations.configureEach {
+              exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+              exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+          }
+          GRADLE
+          echo "Applied Kotlin stdlib compatibility exclusion and verified v71.0 source."
 
       - name: Configure Android SDK path
         shell: bash
