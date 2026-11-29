@@ -5,7 +5,8 @@ on:
   push:
     branches: [ main ]
     paths:
-      - 'BitAnime-Pro-v71.0-Android-Source-Sanitized.zip'
+      - '.github/workflows/build-apk.yml'
+      - 'BitAnime-Pro-v71.0-Android-Source-Sanitized*.zip'
 
 permissions:
   contents: read
@@ -28,19 +29,20 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Setup Android SDK 35
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          api-level: 35
-          build-tools: 35.0.0
+          packages: 'platform-tools, platforms;android-35, build-tools;35.0.0'
 
       - name: Verify and extract exact v71 Android project
         shell: bash
         run: |
           set -euo pipefail
-          echo "6a6532fc8f80e8755435c2ea12ec5e4d1aac8839f12085c6829e150f53b009ef  BitAnime-Pro-v71.0-Android-Source-Sanitized.zip" | sha256sum -c -
+          ZIP="$(find . -maxdepth 1 -type f -name 'BitAnime-Pro-v71.0-Android-Source-Sanitized*.zip' -print -quit)"
+          test -n "$ZIP"
+          printf '%s  %s\n' '6a6532fc8f80e8755435c2ea12ec5e4d1aac8839f12085c6829e150f53b009ef' "$ZIP" | sha256sum -c -
           mkdir -p /tmp/bitanime-v71
-          unzip -q BitAnime-Pro-v71.0-Android-Source-Sanitized.zip -d /tmp/bitanime-v71
+          unzip -q "$ZIP" -d /tmp/bitanime-v71
           test -s /tmp/bitanime-v71/android/settings.gradle
           test -s /tmp/bitanime-v71/android/app/src/main/java/com/bitanime/pro/MainActivity.java
           test -s /tmp/bitanime-v71/android/app/src/main/java/com/bitanime/pro/BitAnimeVlcPlayerActivity.java
@@ -64,7 +66,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gradle -p android assembleDebug --no-daemon --stacktrace
+          chmod +x android/gradlew
+          ./android/gradlew -p android assembleDebug --no-daemon --stacktrace
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
