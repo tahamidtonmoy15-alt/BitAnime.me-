@@ -1,24 +1,27 @@
-# BitAnime.pro v74.0 — Direct Native Android Build
+# BitAnime.pro v81.0 — Native Android Build
 
-This repository builds the direct native Android Gradle project from the supplied v74.0 source archive.
+This repository builds the direct native Android Gradle project from the sanitized v81.0 source archive.
 
-## v74 project
+## v81.0 project details
 
 - Application ID: `com.bitanime.pro`
-- Version: `74.0` (versionCode 74)
-- Android Gradle Plugin 8.7.3 / Gradle 8.11.1 / Java 17
-- Android compile/target SDK 35
-- AndroidX Media3 ExoPlayer 1.4.1
-- LibVLC 3.6.0
-- MX-style hybrid player implementation: `BitAnimeHybridPlayer.java`
+- Version name: `81.0`
+- Version code: `85` (as declared in the supplied project)
+- Android Gradle Plugin: 8.7.3
+- Gradle: 8.11.1
+- Java: 17
+- Android SDK: 35
+- Media3 ExoPlayer: 1.4.1
+- LibVLC: 3.6.0
+- Hybrid native MX-style player implementation
 
-## Build v74.0
+## Build
 
-1. Upload `BitAnime_Pro_v74_0_Android_Gradle_Local_Ready_Sanitized.zip` to the repository root on `main`.
-2. GitHub Actions verifies the archive SHA-256 and extracts the included native `android/` project.
-3. The workflow builds the installable Debug APK and verifies package `com.bitanime.pro`, versionCode 74 / versionName 74.0, and APK signature.
-4. Download `BitAnime-Pro-v74.0-APK` from the successful workflow run's Artifacts.
+1. Upload `BitAnime-Pro-v81.0-Android-Source-Sanitized.zip` to the repository root on the `main` branch.
+2. GitHub Actions verifies the source archive checksum and the v81.0 project files.
+3. The workflow compiles the Debug APK, checks its signature and verifies the package/version.
+4. Download `BitAnime-Pro-v81.0-APK` from the successful workflow run's Artifacts.
 
-The public source archive excludes the private release keystore and signing notes. Only a Debug APK is built by this workflow; no private signing credentials are committed to the repository.
+The sanitized public source archive intentionally excludes the private release keystore and signing notes. The workflow creates a Debug-signed APK only. It also excludes old Kotlin JDK7/JDK8 compatibility artifacts that can duplicate classes with the LibVLC dependency.
 
-Actual codec playback can still depend on file integrity, the device decoder, and codec support in the bundled/player engine.
+Playback of individual codecs still depends on the supplied file and the device's available decoders; the build process itself cannot guarantee that every media format plays on every phone.
