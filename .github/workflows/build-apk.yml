@@ -39,7 +39,7 @@ jobs:
           set -euo pipefail
           ZIP="BitAnime-Pro-v81.0-Android-Source-Sanitized.zip"
           test -s "$ZIP"
-          printf '%s  %s\n' '5109018f69ad3c6d77cc2b497e93fbc8c2f53b79ad115b8551a485a5e6df23ee' "$ZIP" | sha256sum -c -
+          printf '%s  %s\n' '872f047536298b51e5fc726d33ffff615143827f1fdc96fd2df0d4821ee7c326' "$ZIP" | sha256sum -c -
           mkdir -p /tmp/bitanime-v81
           unzip -q "$ZIP" -d /tmp/bitanime-v81
           A=/tmp/bitanime-v81/android
