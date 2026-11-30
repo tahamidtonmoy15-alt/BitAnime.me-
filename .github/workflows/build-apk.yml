@@ -48,6 +48,14 @@ jobs:
           python3 -m py_compile /tmp/patch_v82.py
           python3 /tmp/patch_v82.py /tmp/bitanime-v82
           A=/tmp/bitanime-v82/android
+          # LibVLC's dependency graph can include legacy Kotlin JDK7/JDK8
+          # adapters beside kotlin-stdlib; exclude those duplicate-class jars.
+          cat >> "$A/app/build.gradle" <<'GRADLE'
+          configurations.configureEach {
+              exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+              exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+          }
+          GRADLE
           test -s "$A/app/src/main/java/com/bitanime/pro/BitAnimeHybridPlayer.java"
           test -s "$A/app/src/main/java/com/bitanime/pro/BitAnimeVlcPlayerActivity.java"
           test -s "$A/app/src/main/res/drawable/ic_splash_brand.xml"
