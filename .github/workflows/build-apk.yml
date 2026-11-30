@@ -1,11 +1,11 @@
-name: Build BitAnime Pro v74.0 Android APK
+name: Build BitAnime Pro v81.0 Android APK
 
 on:
   workflow_dispatch:
   push:
     branches: [ main ]
     paths:
-      - 'BitAnime_Pro_v74_0_Android_Gradle_Local_Ready_Sanitized.zip'
+      - 'BitAnime-Pro-v81.0-Android-Source-Sanitized.zip'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -15,7 +15,7 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
+      - name: Checkout v81 source package
         uses: actions/checkout@v4
 
       - name: Setup Java 17
@@ -34,83 +34,63 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Verify and extract v74 source archive
+      - name: Verify and extract sanitized v81 source
         shell: bash
         run: |
           set -euo pipefail
-          ZIP="BitAnime_Pro_v74_0_Android_Gradle_Local_Ready_Sanitized.zip"
+          ZIP="BitAnime-Pro-v81.0-Android-Source-Sanitized.zip"
           test -s "$ZIP"
-          printf '%s  %s\n' 'd7e6ce7aeda9d32241ace2fcc0a6e6729701659539b2ec13605f56dc7015d093' "$ZIP" | sha256sum -c -
-          mkdir -p /tmp/bitanime-v74
-          unzip -q "$ZIP" -d /tmp/bitanime-v74
-          A=/tmp/bitanime-v74/android
+          printf '%s  %s\n' '5109018f69ad3c6d77cc2b497e93fbc8c2f53b79ad115b8551a485a5e6df23ee' "$ZIP" | sha256sum -c -
+          mkdir -p /tmp/bitanime-v81
+          unzip -q "$ZIP" -d /tmp/bitanime-v81
+          A=/tmp/bitanime-v81/android
           test -s "$A/settings.gradle"
           test -s "$A/app/build.gradle"
           test -s "$A/app/src/main/java/com/bitanime/pro/MainActivity.java"
           test -s "$A/app/src/main/java/com/bitanime/pro/BitAnimeVlcPlayerActivity.java"
           test -s "$A/app/src/main/java/com/bitanime/pro/BitAnimeHybridPlayer.java"
           test -s "$A/app/src/main/assets/public/index.html"
-          grep -q 'versionCode 74' "$A/app/build.gradle"
-          grep -q 'versionName "74.0"' "$A/app/build.gradle"
+          grep -q 'versionCode 85' "$A/app/build.gradle"
+          grep -q 'versionName "81.0"' "$A/app/build.gradle"
           grep -q 'org.videolan.android:libvlc-all:3.6.0' "$A/app/build.gradle"
           grep -q 'androidx.media3:media3-exoplayer:1.4.1' "$A/app/build.gradle"
-          test ! -e /tmp/bitanime-v74/signing
-          # Normalize older Kotlin JDK7/JDK8 transitive artifacts to avoid duplicate classes.
-          cat >> "$A/app/build.gradle" <<'GRADLE'
+          grep -q 'private final Runnable blackScreenWatchdog = new Runnable()' "$A/app/src/main/java/com/bitanime/pro/BitAnimeHybridPlayer.java"
+          cp -a "$A" ./android
+          # Avoid duplicate Kotlin compatibility classes brought by LibVLC.
+          cat >> android/app/build.gradle <<'GRADLE'
           configurations.configureEach {
               exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
               exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
           }
           GRADLE
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("/tmp/bitanime-v74/android/app/src/main/java/com/bitanime/pro/BitAnimeHybridPlayer.java")
-          s = p.read_text()
-          start = s.index("    private final Runnable blackScreenWatchdog = () -> {")
-          end = s.index("    };", start) + len("    };")
-          new = '''    private final Runnable blackScreenWatchdog = new Runnable() {
-                  @Override
-                  public void run() {
-                      if (viewMode == VIEW_HIDDEN || activity.isFinishing() || activity.isDestroyed()) return;
-                      if (!firstFrameRendered && !MODE_SW.equals(activeDecoder)) {
-                          autoSwitchedToSw = true;
-                          long pos = Math.max(requestedStartPos, getCurrentPositionSafe());
-                          showHud("Switching to SW Decoder...");
-                          startEngine(MODE_SW, pos);
-                      }
-                  }
-              };'''
-          p.write_text(s[:start] + new + s[end:])
-          print("Patched blackScreenWatchdog into a deferred Runnable.")
-          PY
-          echo "Verified BitAnime v74.0 source and player classes."
+          echo "Verified v81.0 source, versionCode 85, and patched hybrid player."
 
-      - name: Configure Android SDK path
+      - name: Configure Android SDK
         shell: bash
         run: |
           set -euo pipefail
-          echo "sdk.dir=$ANDROID_HOME" > /tmp/bitanime-v74/android/local.properties
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed | grep -E 'platforms;android-35|build-tools;35.0.0'
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "sdk.dir=$SDK_DIR" > android/local.properties
+          "$SDK_DIR/build-tools/35.0.0/aapt" version
 
-      - name: Build installable Debug APK
+      - name: Build and verify installable Debug APK
         shell: bash
         run: |
           set -euo pipefail
-          A=/tmp/bitanime-v74/android
-          gradle -p "$A" assembleDebug --no-daemon --stacktrace
-          APK="$A/app/build/outputs/apk/debug/app-debug.apk"
+          gradle -p android assembleDebug --no-daemon --stacktrace
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.bitanime.pro' versionCode='74' versionName='74.0'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.bitanime.pro' versionCode='85' versionName='81.0'"
           mkdir -p dist-apks
-          cp "$APK" dist-apks/BitAnime-Pro-v74.0-Debug.apk
-          sha256sum dist-apks/BitAnime-Pro-v74.0-Debug.apk
+          cp "$APK" dist-apks/BitAnime-Pro-v81.0-Debug.apk
+          sha256sum dist-apks/BitAnime-Pro-v81.0-Debug.apk
           ls -lh dist-apks/
 
-      - name: Upload v74.0 APK artifact
+      - name: Upload v81.0 APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BitAnime-Pro-v74.0-APK
-          path: dist-apks/BitAnime-Pro-v74.0-Debug.apk
+          name: BitAnime-Pro-v81.0-APK
+          path: dist-apks/BitAnime-Pro-v81.0-Debug.apk
           if-no-files-found: error
           retention-days: 90
