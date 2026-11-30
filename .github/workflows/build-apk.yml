@@ -1,4 +1,4 @@
-name: Build BitAnime Pro v81.0 Android APK
+name: Build BitAnime Pro v82.0 Android APK
 
 on:
   workflow_dispatch:
@@ -6,6 +6,8 @@ on:
     branches: [ main ]
     paths:
       - 'BitAnime-Pro-v81.0-Android-Source-Sanitized.zip'
+      - 'scripts/patch_v82.py.gz.b64'
+      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
@@ -14,7 +16,7 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout v81 source package
+      - name: Checkout v81 source and v82 patch
         uses: actions/checkout@v4
 
       - name: Setup Java 17
@@ -33,63 +35,48 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Verify and extract sanitized v81 source
+      - name: Verify v81 archive and apply v82 source corrections
         shell: bash
         run: |
           set -euo pipefail
           ZIP="BitAnime-Pro-v81.0-Android-Source-Sanitized.zip"
           test -s "$ZIP"
           printf '%s  %s\n' '872f047536298b51e5fc726d33ffff615143827f1fdc96fd2df0d4821ee7c326' "$ZIP" | sha256sum -c -
-          mkdir -p /tmp/bitanime-v81
-          unzip -q "$ZIP" -d /tmp/bitanime-v81
-          A=/tmp/bitanime-v81/android
-          test -s "$A/settings.gradle"
-          test -s "$A/app/build.gradle"
-          test -s "$A/app/src/main/java/com/bitanime/pro/MainActivity.java"
-          test -s "$A/app/src/main/java/com/bitanime/pro/BitAnimeVlcPlayerActivity.java"
+          mkdir -p /tmp/bitanime-v82
+          unzip -q "$ZIP" -d /tmp/bitanime-v82
+          base64 -d scripts/patch_v82.py.gz.b64 | gzip -dc > /tmp/patch_v82.py
+          python3 -m py_compile /tmp/patch_v82.py
+          python3 /tmp/patch_v82.py /tmp/bitanime-v82
+          A=/tmp/bitanime-v82/android
           test -s "$A/app/src/main/java/com/bitanime/pro/BitAnimeHybridPlayer.java"
-          test -s "$A/app/src/main/assets/public/index.html"
-          grep -q 'versionCode 85' "$A/app/build.gradle"
-          grep -q 'versionName "81.0"' "$A/app/build.gradle"
-          grep -q 'org.videolan.android:libvlc-all:3.6.0' "$A/app/build.gradle"
-          grep -q 'androidx.media3:media3-exoplayer:1.4.1' "$A/app/build.gradle"
-          grep -q 'private final Runnable blackScreenWatchdog = new Runnable()' "$A/app/src/main/java/com/bitanime/pro/BitAnimeHybridPlayer.java"
-          cp -a "$A" ./android
-          # Avoid duplicate Kotlin compatibility classes brought by LibVLC.
-          cat >> android/app/build.gradle <<'GRADLE'
-          configurations.configureEach {
-              exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
-              exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
-          }
-          GRADLE
-          echo "Verified v81.0 source, versionCode 85, and patched hybrid player."
-
-      - name: Configure Android SDK
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          echo "sdk.dir=$SDK_DIR" > android/local.properties
-          "$SDK_DIR/build-tools/35.0.0/aapt" version
+          test -s "$A/app/src/main/java/com/bitanime/pro/BitAnimeVlcPlayerActivity.java"
+          test -s "$A/app/src/main/res/drawable/ic_splash_brand.xml"
+          test -s "$A/app/src/main/res/drawable/ic_mx_stop.xml"
+          grep -q 'versionCode 86' "$A/app/build.gradle"
+          grep -q 'versionName "82.0"' "$A/app/build.gradle"
+          grep -q 'miniPlayerStopBtn' "$A/app/src/main/assets/public/index.html"
+          grep -q 'bitanime-v82-polish' "$A/app/src/main/assets/public/index.html"
+          echo "Verified BitAnime v82 source and native player updates."
 
       - name: Build and verify installable Debug APK
         shell: bash
         run: |
           set -euo pipefail
-          gradle -p android assembleDebug --no-daemon --stacktrace
-          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          A=/tmp/bitanime-v82/android
+          gradle -p "$A" assembleDebug --no-daemon --stacktrace
+          APK="$A/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.bitanime.pro' versionCode='85' versionName='81.0'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.bitanime.pro' versionCode='86' versionName='82.0'"
           mkdir -p dist-apks
-          cp "$APK" dist-apks/BitAnime-Pro-v81.0-Debug.apk
-          sha256sum dist-apks/BitAnime-Pro-v81.0-Debug.apk
+          cp "$APK" dist-apks/BitAnime-Pro-v82.0-Debug.apk
+          sha256sum dist-apks/BitAnime-Pro-v82.0-Debug.apk
           ls -lh dist-apks/
 
-      - name: Upload v81.0 APK artifact
+      - name: Upload v82.0 APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BitAnime-Pro-v81.0-APK
-          path: dist-apks/BitAnime-Pro-v81.0-Debug.apk
+          name: BitAnime-Pro-v82.0-APK
+          path: dist-apks/BitAnime-Pro-v82.0-Debug.apk
           if-no-files-found: error
           retention-days: 90
