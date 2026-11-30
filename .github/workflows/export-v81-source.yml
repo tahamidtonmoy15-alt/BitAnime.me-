@@ -1,0 +1,26 @@
+name: Export current BitAnime source for patch review
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'scripts/v67_patch.py.gz.b64.07'
+      - '.github/workflows/export-v81-source.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  export-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current main source
+        uses: actions/checkout@v4
+      - name: Upload current source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: BitAnime-current-source-review
+          path: BitAnime-Pro-v81.0-Android-Source-Sanitized.zip
+          if-no-files-found: error
+          retention-days: 3
