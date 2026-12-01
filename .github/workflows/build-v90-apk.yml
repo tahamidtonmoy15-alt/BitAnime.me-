@@ -26,9 +26,9 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
     outputs:
-      has_release_apk: \${{ steps.build.outputs.has_release_apk }}
-      version_name: \${{ steps.build.outputs.version_name }}
-      version_code: \${{ steps.build.outputs.version_code }}
+      has_release_apk: ${{ steps.build.outputs.has_release_apk }}
+      version_name: ${{ steps.build.outputs.version_name }}
+      version_code: ${{ steps.build.outputs.version_code }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -86,48 +86,48 @@ jobs:
           VERSION_NAME="$(grep -E '^[[:space:]]*versionName[[:space:]]+"[^"]+"' android/app/build.gradle | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')"
           test -n "$VERSION_CODE"
           test -n "$VERSION_NAME"
-          echo "version_code=\${VERSION_CODE}" >> "$GITHUB_OUTPUT"
-          echo "version_name=\${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
 
           grep -Fq 'REQUEST_INSTALL_PACKAGES' android/app/src/main/AndroidManifest.xml
           test -s android/app/src/main/java/com/bitanime/pro/BitAnimeOtaUpdater.java
           grep -Fq 'parseContentRange' android/app/src/main/java/com/bitanime/pro/BitAnimeOtaUpdater.java
           grep -Fq 'onHostActivityResumed' android/app/src/main/java/com/bitanime/pro/BitAnimeOtaUpdater.java
           grep -Fq 'private final Runnable blackScreenWatchdog;' android/app/src/main/java/com/bitanime/pro/BitAnimeHybridPlayer.java
-          echo "Verified BitAnime Pro v\${VERSION_NAME} (Build \${VERSION_CODE}) safe source tree."
+          echo "Verified BitAnime Pro v${VERSION_NAME} (Build ${VERSION_CODE}) safe source tree."
 
       - name: Build & verify Debug APK, Signed Release APK, and real OTA latest.json
         id: build
         shell: bash
         env:
-          BITANIME_OTA_REPO: \${{ github.repository }}
-          KEYSTORE_BASE64: \${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: \${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: \${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: \${{ secrets.KEY_PASSWORD }}
+          BITANIME_OTA_REPO: ${{ github.repository }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
           mkdir -p dist-apks dist-ota
-          VERSION_NAME="\${{ steps.verify_src.outputs.version_name }}"
-          VERSION_CODE="\${{ steps.verify_src.outputs.version_code }}"
-          echo "version_name=\${VERSION_NAME}" >> "$GITHUB_OUTPUT"
-          echo "version_code=\${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          VERSION_NAME="${{ steps.verify_src.outputs.version_name }}"
+          VERSION_CODE="${{ steps.verify_src.outputs.version_code }}"
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
 
           gradle -p android assembleDebug --no-daemon --stacktrace
           DEBUG_APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$DEBUG_APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$DEBUG_APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$DEBUG_APK" | grep -F "package: name='com.bitanime.pro' versionCode='\${VERSION_CODE}' versionName='\${VERSION_NAME}'"
-          cp "$DEBUG_APK" "dist-apks/BitAnime-Pro-v\${VERSION_NAME}-Debug.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$DEBUG_APK" | grep -F "package: name='com.bitanime.pro' versionCode='${VERSION_CODE}' versionName='${VERSION_NAME}'"
+          cp "$DEBUG_APK" "dist-apks/BitAnime-Pro-v${VERSION_NAME}-Debug.apk"
 
           IS_TAG_RELEASE=false
-          if [[ "\${GITHUB_REF:-}" == refs/tags/v* ]] || [[ "\${{ github.event.inputs.publish_release }}" == "true" ]]; then
+          if [[ "${GITHUB_REF:-}" == refs/tags/v* ]] || [[ "${{ github.event.inputs.publish_release }}" == "true" ]]; then
             IS_TAG_RELEASE=true
           fi
 
           HAS_RELEASE=false
           SIGNING_READY=false
-          if [ -n "\${KEYSTORE_BASE64:-}" ] && [ -n "\${KEYSTORE_PASSWORD:-}" ] && [ -n "\${KEY_ALIAS:-}" ] && [ -n "\${KEY_PASSWORD:-}" ]; then
+          if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
             mkdir -p signing
             if printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > signing/bitanime-release.keystore 2>/dev/null \
               && test -s signing/bitanime-release.keystore \
@@ -145,26 +145,26 @@ jobs:
             RELEASE_APK="android/app/build/outputs/apk/release/app-release.apk"
             test -s "$RELEASE_APK"
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$RELEASE_APK"
-            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RELEASE_APK" | grep -F "package: name='com.bitanime.pro' versionCode='\${VERSION_CODE}' versionName='\${VERSION_NAME}'"
+            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RELEASE_APK" | grep -F "package: name='com.bitanime.pro' versionCode='${VERSION_CODE}' versionName='${VERSION_NAME}'"
 
-            ASSET_NAME="BitAnime-Pro-v\${VERSION_NAME}-Release-Signed.apk"
-            cp "$RELEASE_APK" "dist-apks/\${ASSET_NAME}"
-            cp "$RELEASE_APK" "dist-ota/\${ASSET_NAME}"
+            ASSET_NAME="BitAnime-Pro-v${VERSION_NAME}-Release-Signed.apk"
+            cp "$RELEASE_APK" "dist-apks/${ASSET_NAME}"
+            cp "$RELEASE_APK" "dist-ota/${ASSET_NAME}"
 
-            APK_SHA256="$(sha256sum "dist-ota/\${ASSET_NAME}" | awk '{print $1}')"
-            APK_BYTES="$(stat -c%s "dist-ota/\${ASSET_NAME}")"
+            APK_SHA256="$(sha256sum "dist-ota/${ASSET_NAME}" | awk '{print $1}')"
+            APK_BYTES="$(stat -c%s "dist-ota/${ASSET_NAME}")"
             PUBLISHED_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
-            TAG_NAME="v\${VERSION_NAME}"
-            APK_URL="https://github.com/\${GITHUB_REPOSITORY}/releases/download/\${TAG_NAME}/\${ASSET_NAME}"
+            TAG_NAME="v${VERSION_NAME}"
+            APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG_NAME}/${ASSET_NAME}"
 
             cat > dist-ota/latest.json <<EOF
           {
-            "versionName": "\${VERSION_NAME}",
-            "versionCode": \${VERSION_CODE},
-            "apkAssetName": "\${ASSET_NAME}",
-            "apkUrl": "\${APK_URL}",
-            "apkSizeBytes": \${APK_BYTES},
-            "sha256": "\${APK_SHA256}",
+            "versionName": "${VERSION_NAME}",
+            "versionCode": ${VERSION_CODE},
+            "apkAssetName": "${ASSET_NAME}",
+            "apkUrl": "${APK_URL}",
+            "apkSizeBytes": ${APK_BYTES},
+            "sha256": "${APK_SHA256}",
             "releaseNotes": [
               "Premium dark streaming UI refresh preserving the familiar navigation",
               "Native OTA updater with resumable downloads, range validation, SHA-256 and signing-certificate verification",
@@ -174,10 +174,10 @@ jobs:
             ],
             "minimumSupportedVersionCode": 93,
             "mandatory": false,
-            "publishedAt": "\${PUBLISHED_AT}"
+            "publishedAt": "${PUBLISHED_AT}"
           }
           EOF
-            (cd dist-ota && sha256sum "\${ASSET_NAME}" latest.json > SHA256SUMS.txt)
+            (cd dist-ota && sha256sum "${ASSET_NAME}" latest.json > SHA256SUMS.txt)
             HAS_RELEASE=true
             rm -f signing/bitanime-release.keystore
             rmdir signing 2>/dev/null || true
@@ -189,14 +189,14 @@ jobs:
             fi
           fi
 
-          echo "has_release_apk=\${HAS_RELEASE}" >> "$GITHUB_OUTPUT"
+          echo "has_release_apk=${HAS_RELEASE}" >> "$GITHUB_OUTPUT"
           sha256sum dist-apks/*.apk > dist-apks/SHA256SUMS.txt
           cat dist-apks/SHA256SUMS.txt
 
       - name: Upload CI Build Artifacts (Debug + Optional Signed Release)
         uses: actions/upload-artifact@v4
         with:
-          name: BitAnime-Pro-v\${{ steps.build.outputs.version_name }}-APKs
+          name: BitAnime-Pro-v${{ steps.build.outputs.version_name }}-APKs
           path: dist-apks/*
           if-no-files-found: error
           retention-days: 14
@@ -205,7 +205,7 @@ jobs:
         if: steps.build.outputs.has_release_apk == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: BitAnime-Pro-v\${{ steps.build.outputs.version_name }}-OTA-Bundle
+          name: BitAnime-Pro-v${{ steps.build.outputs.version_name }}-OTA-Bundle
           path: dist-ota/*
           if-no-files-found: error
           retention-days: 14
@@ -225,7 +225,7 @@ jobs:
       - name: Download verified OTA Release Bundle
         uses: actions/download-artifact@v4
         with:
-          name: BitAnime-Pro-v\${{ needs.build-apk.outputs.version_name }}-OTA-Bundle
+          name: BitAnime-Pro-v${{ needs.build-apk.outputs.version_name }}-OTA-Bundle
           path: dist-ota
 
       - name: Verify SHA-256 before publishing GitHub Release
@@ -236,17 +236,17 @@ jobs:
 
       - name: Publish GitHub Release (Signed APK + latest.json + SHA256SUMS)
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="v\${{ needs.build-apk.outputs.version_name }}"
+          TAG="v${{ needs.build-apk.outputs.version_name }}"
           NOTES_FILE="docs/V90_CHANGELOG.md"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist-ota/* --clobber
           else
             if [ -f "$NOTES_FILE" ]; then
-              gh release create "$TAG" dist-ota/* --title "BitAnime Pro v\${{ needs.build-apk.outputs.version_name }} (Build \${{ needs.build-apk.outputs.version_code }})" --notes-file "$NOTES_FILE"
+              gh release create "$TAG" dist-ota/* --title "BitAnime Pro v${{ needs.build-apk.outputs.version_name }} (Build ${{ needs.build-apk.outputs.version_code }})" --notes-file "$NOTES_FILE"
             else
-              gh release create "$TAG" dist-ota/* --title "BitAnime Pro v\${{ needs.build-apk.outputs.version_name }} (Build \${{ needs.build-apk.outputs.version_code }})" --generate-notes
+              gh release create "$TAG" dist-ota/* --title "BitAnime Pro v${{ needs.build-apk.outputs.version_name }} (Build ${{ needs.build-apk.outputs.version_code }})" --generate-notes
             fi
           fi
