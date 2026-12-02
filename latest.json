@@ -1,0 +1,18 @@
+{
+  "versionName": "106.0",
+  "versionCode": 106,
+  "apkAssetName": "BitAnime-Pro-v106.0-Release-Signed.apk",
+  "apkUrl": "REPLACE_BY_GITHUB_ACTIONS_WITH_HTTPS_RELEASE_URL",
+  "apkSizeBytes": 0,
+  "sha256": "REPLACE_BY_GITHUB_ACTIONS_WITH_REAL_64_CHAR_SHA256",
+  "releaseNotes": [
+    "Clean typography and clearer mobile spacing",
+    "Season 2+ posters no longer reuse Season 1 artwork",
+    "Watch Order is visible from Anime Details and uses separately verified season posters",
+    "Poster frames show the full official image without forced crop",
+    "GitHub Actions source extraction path fixed for v106.0"
+  ],
+  "minimumSupportedVersionCode": 105,
+  "mandatory": false,
+  "publishedAt": "REPLACE_BY_GITHUB_ACTIONS_WITH_ISO8601_UTC"
+}

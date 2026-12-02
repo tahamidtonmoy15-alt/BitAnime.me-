@@ -1,0 +1,9 @@
+# BITANIME private release signing material — never commit or upload to AI tools
+/signing/
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.base64.txt
+/local.properties
+**/local.properties
