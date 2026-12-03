@@ -1,0 +1,12 @@
+# Keep release signing material out of source control
+/signing/
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.base64.txt
+/local.properties
+**/local.properties
+
+# Explicitly track the v106 source archive even when a global ignore rule hides ZIPs
+!/BITANIME_v106*.zip
